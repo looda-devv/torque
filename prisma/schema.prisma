@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  users  User[]
+  assets Asset[]
+  parts  PartItem[]
+}
+
+model User {
+  id        String       @id @default(cuid())
+  name      String
+  email     String       @unique
+  password  String
+  role      String       @default("admin") // admin | technician
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+}
+
+model Asset {
+  id             String       @id @default(cuid())
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name           String
+  category       String
+  location       String?
+  serialNumber   String?
+  purchaseDate   DateTime?
+  status         String       @default("operational") // operational | down | retired
+  lastServiceDate DateTime?
+  nextServiceDate DateTime?
+  notes          String?
+  createdAt      DateTime     @default(now())
+
+  workOrders WorkOrder[]
+
+  @@index([orgId])
+}
+
+model WorkOrder {
+  id            String    @id @default(cuid())
+  assetId       String
+  asset         Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  type          String    @default("corrective") // preventive | corrective
+  priority      String    @default("medium")      // low | medium | high | critical
+  status        String    @default("open")        // open | in_progress | completed
+  assignedTo    String?
+  cost          Float?
+  dateOpened    DateTime  @default(now())
+  dateCompleted DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([assetId])
+}
+
+model PartItem {
+  id             String       @id @default(cuid())
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name           String
+  sku            String?
+  quantityOnHand Int
+  reorderLevel   Int          @default(0)
+  unitCost       Float?
+  updatedAt      DateTime     @updatedAt
+  createdAt      DateTime     @default(now())
+
+  logs PartLog[]
+
+  @@index([orgId])
+}
+
+model PartLog {
+  id         String   @id @default(cuid())
+  partItemId String
+  partItem   PartItem @relation(fields: [partItemId], references: [id], onDelete: Cascade)
+  date       DateTime
+  changeQty  Int      // negative = usage, positive = restock
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([partItemId])
+}

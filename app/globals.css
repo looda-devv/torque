@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-ink text-paper font-body;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display;
+  }
+  ::selection {
+    background: #F0A840;
+    color: #14181C;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm bg-amber px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink hover:bg-amber-dim transition disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-ink-line bg-transparent px-4 py-2 text-sm font-semibold uppercase tracking-wide text-paper hover:border-amber hover:text-amber transition;
+  }
+  .btn-ghost {
+    @apply text-xs font-semibold uppercase tracking-wide text-paper-dim hover:text-amber transition;
+  }
+  .panel {
+    @apply rounded-md border border-ink-line bg-ink-panel;
+  }
+  .input {
+    @apply w-full rounded-sm border border-ink-line bg-ink px-3 py-2 text-sm text-paper placeholder:text-paper-faint focus:outline-none focus:ring-1 focus:ring-amber focus:border-amber;
+  }
+  .label {
+    @apply block text-xs font-semibold uppercase tracking-wide text-paper-dim mb-1.5;
+  }
+  .eyebrow {
+    @apply text-xs font-mono uppercase tracking-[0.2em] text-amber;
+  }
+
+  /* Signature: torn-ticket work order stub */
+  .ticket {
+    @apply relative panel p-5;
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent,
+      transparent 6px,
+      #323B44 6px,
+      #323B44 12px
+    );
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 68px;
+  }
+  .ticket-no {
+    @apply font-mono text-xs text-paper-faint tracking-widest;
+  }
+
+  /* Signature: status board row (departures-board feel) */
+  .board-row {
+    @apply flex items-center justify-between border-b border-ink-line py-2.5 font-mono text-sm;
+  }
+  .status-dot {
+    @apply inline-block h-2 w-2 rounded-full;
+  }
+  .status-dot.operational {
+    @apply bg-moss;
+    box-shadow: 0 0 0 3px rgba(92, 154, 107, 0.15);
+  }
+  .status-dot.down {
+    @apply bg-rust;
+    box-shadow: 0 0 0 3px rgba(210, 83, 30, 0.18);
+  }
+  .status-dot.retired {
+    @apply bg-paper-faint;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .status-dot.down {
+      animation: pulse-rust 2s ease-in-out infinite;
+    }
+  }
+  @keyframes pulse-rust {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+}
