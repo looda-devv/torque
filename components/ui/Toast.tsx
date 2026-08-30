@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { IconAlert, IconCheck, IconX } from "./Icons";
 
 type ToastTone = "success" | "error" | "info";
@@ -81,14 +89,23 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
   const [leaving, setLeaving] = useState(false);
   const tone = tones[toast.tone];
 
+  // onDismiss is an inline arrow from the provider's map, so its identity
+  // changes whenever any toast is added or removed. Depending on it directly
+  // restarted every visible toast's dismissal timer each time a new one
+  // arrived, so a burst of toasts would all hang around. Key on the id.
+  const onDismissRef = useRef(onDismiss);
+  useEffect(() => {
+    onDismissRef.current = onDismiss;
+  });
+
   useEffect(() => {
     const close = setTimeout(() => setLeaving(true), 4200);
-    const remove = setTimeout(onDismiss, 4500);
+    const remove = setTimeout(() => onDismissRef.current(), 4500);
     return () => {
       clearTimeout(close);
       clearTimeout(remove);
     };
-  }, [onDismiss]);
+  }, [toast.id]);
 
   return (
     <div

@@ -24,11 +24,21 @@ export default function Modal({
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // Callers pass an inline arrow for onClose, so its identity changes on every
+  // parent render — and a parent re-renders on every keystroke in the form it
+  // wraps. Reading it through a ref keeps the effect below keyed on `open`
+  // alone; depending on onClose directly re-ran the effect per character and
+  // dragged focus back to the first field mid-typing.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (!open) return;
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
 
@@ -37,7 +47,7 @@ export default function Modal({
 
     // Move focus into the dialog so keyboard users aren't left behind it.
     // Prefer the first real field — landing on the close button reads as if
-    // the dialog is asking to be dismissed.
+    // the dialog is asking to be dismissed. This runs once per opening.
     const panel = panelRef.current;
     const focusTarget =
       panel?.querySelector<HTMLElement>("input, select, textarea") ??
@@ -48,7 +58,7 @@ export default function Modal({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
