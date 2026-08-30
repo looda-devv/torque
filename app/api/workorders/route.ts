@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sortWorkOrders } from "@/lib/domain";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -9,8 +10,10 @@ export async function GET() {
 
   const workOrders = await prisma.workOrder.findMany({
     where: { asset: { orgId: session.user.orgId } },
-    orderBy: [{ status: "asc" }, { dateOpened: "desc" }],
     include: { asset: { select: { name: true } } },
   });
-  return NextResponse.json(workOrders);
+
+  // Ranked in code: ordering these columns in SQL sorts the stored strings
+  // alphabetically, which surfaces completed tickets above open ones.
+  return NextResponse.json(sortWorkOrders(workOrders));
 }

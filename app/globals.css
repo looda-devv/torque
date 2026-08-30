@@ -2,86 +2,377 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ================================================================== */
+/* Base                                                                */
+/* ================================================================== */
+
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-ink text-paper font-body;
+    @apply bg-deck text-fg font-body antialiased;
+    /* Two faint aurora pools + a hairline engineering grid. Fixed, so the
+       backdrop stays put while content scrolls over it. */
+    background-image:
+      radial-gradient(60rem 40rem at 12% -10%, rgba(70, 229, 196, 0.07), transparent 60%),
+      radial-gradient(50rem 36rem at 88% 6%, rgba(139, 124, 246, 0.07), transparent 60%),
+      linear-gradient(rgba(255, 255, 255, 0.014) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.014) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+    background-attachment: fixed;
   }
+
   h1, h2, h3, h4 {
-    @apply font-display;
+    @apply font-display tracking-tight;
   }
+
   ::selection {
-    background: #F0A840;
-    color: #14181C;
+    background: #46e5c4;
+    color: #05060a;
+  }
+
+  /* Scrollbars that belong to the room they're in */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2c3542 transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #232b36;
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3d4959;
+    background-clip: content-box;
+  }
+
+  :focus-visible {
+    outline: 2px solid #46e5c4;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Native pickers are white-on-white in a dark UI without this. */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+    cursor: pointer;
   }
 }
 
+/* ================================================================== */
+/* Surfaces                                                            */
+/* ================================================================== */
+
 @layer components {
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm bg-amber px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink hover:bg-amber-dim transition disabled:opacity-40 disabled:cursor-not-allowed;
-  }
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-ink-line bg-transparent px-4 py-2 text-sm font-semibold uppercase tracking-wide text-paper hover:border-amber hover:text-amber transition;
-  }
-  .btn-ghost {
-    @apply text-xs font-semibold uppercase tracking-wide text-paper-dim hover:text-amber transition;
-  }
   .panel {
-    @apply rounded-md border border-ink-line bg-ink-panel;
+    @apply relative rounded-xl border border-edge shadow-panel;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008));
+    background-color: #0e1117;
   }
-  .input {
-    @apply w-full rounded-sm border border-ink-line bg-ink px-3 py-2 text-sm text-paper placeholder:text-paper-faint focus:outline-none focus:ring-1 focus:ring-amber focus:border-amber;
+
+  /* Panel that reacts to the pointer — used for anything clickable. */
+  .panel-interactive {
+    @apply panel transition-all duration-300;
   }
-  .label {
-    @apply block text-xs font-semibold uppercase tracking-wide text-paper-dim mb-1.5;
+  .panel-interactive:hover {
+    @apply border-edge-lit shadow-lift;
+    transform: translateY(-2px);
   }
+
+  /* A hairline of signal colour along the top edge, revealed on hover. */
+  .panel-crest::before {
+    content: "";
+    @apply pointer-events-none absolute inset-x-0 top-0 h-px opacity-0 transition-opacity duration-300;
+    background: linear-gradient(90deg, transparent, #46e5c4, transparent);
+  }
+  .panel-crest:hover::before {
+    @apply opacity-100;
+  }
+
+  .hairline {
+    @apply h-px w-full border-0;
+    background: linear-gradient(90deg, transparent, #1e242e 12%, #1e242e 88%, transparent);
+  }
+
+  /* ================================================================ */
+  /* Type                                                              */
+  /* ================================================================ */
+
   .eyebrow {
-    @apply text-xs font-mono uppercase tracking-[0.2em] text-amber;
+    @apply font-mono text-[11px] uppercase tracking-[0.24em] text-signal;
+  }
+  .eyebrow-muted {
+    @apply font-mono text-[11px] uppercase tracking-[0.24em] text-fg-faint;
+  }
+  .metric {
+    @apply font-display text-4xl font-semibold tabular-nums tracking-tight;
+  }
+  .data {
+    @apply font-mono text-[13px] tabular-nums;
   }
 
-  /* Signature: torn-ticket work order stub */
-  .ticket {
-    @apply relative panel p-5;
-    background-image: repeating-linear-gradient(
-      to right,
-      transparent,
-      transparent 6px,
-      #323B44 6px,
-      #323B44 12px
-    );
-    background-size: 100% 1px;
-    background-repeat: no-repeat;
-    background-position: 0 68px;
+  /* ================================================================ */
+  /* Controls                                                          */
+  /* ================================================================ */
+
+  .btn {
+    @apply relative inline-flex select-none items-center justify-center gap-2 overflow-hidden
+           rounded-lg px-4 py-2.5 text-sm font-semibold tracking-tight
+           transition-all duration-200 disabled:pointer-events-none disabled:opacity-40;
   }
-  .ticket-no {
-    @apply font-mono text-xs text-paper-faint tracking-widest;
+  .btn:active {
+    transform: translateY(1px) scale(0.985);
   }
 
-  /* Signature: status board row (departures-board feel) */
+  .btn-primary {
+    @apply btn bg-signal text-deck-deep;
+    box-shadow: 0 0 0 1px rgba(70, 229, 196, 0.5), 0 10px 30px -12px rgba(70, 229, 196, 0.75);
+  }
+  .btn-primary:hover {
+    @apply bg-signal-deep;
+    box-shadow: 0 0 0 1px rgba(70, 229, 196, 0.7), 0 14px 40px -12px rgba(70, 229, 196, 0.95);
+  }
+  /* Light sweeps across the primary button on hover. */
+  .btn-primary::after {
+    content: "";
+    @apply pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 opacity-0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    transform: skewX(-20deg);
+  }
+  .btn-primary:hover::after {
+    @apply opacity-100;
+    animation: sweep 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .btn-secondary {
+    @apply btn border border-edge-lit bg-white/[0.03] text-fg;
+  }
+  .btn-secondary:hover {
+    @apply border-signal/60 bg-signal/[0.07] text-signal;
+  }
+
+  .btn-danger {
+    @apply btn border border-alert/40 bg-alert/[0.08] text-alert;
+  }
+  .btn-danger:hover {
+    @apply border-alert bg-alert/20;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold
+           uppercase tracking-wider text-fg-dim transition-colors duration-200
+           hover:bg-white/[0.05] hover:text-signal disabled:opacity-40;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  /* Segmented filter control */
+  .segment {
+    @apply relative rounded-md px-3 py-1.5 text-xs font-semibold uppercase tracking-wider
+           text-fg-dim transition-colors duration-200 hover:text-fg;
+  }
+  .segment-active {
+    @apply text-deck-deep;
+  }
+
+  /* ================================================================ */
+  /* Forms                                                             */
+  /* ================================================================ */
+
+  .input {
+    @apply w-full rounded-lg border border-edge bg-deck/70 px-3.5 py-2.5 text-sm text-fg
+           transition-all duration-200 placeholder:text-fg-faint
+           focus:border-signal/70 focus:bg-deck focus:outline-none;
+  }
+  .input:focus {
+    box-shadow: 0 0 0 3px rgba(70, 229, 196, 0.13);
+  }
+  .input:hover:not(:focus) {
+    @apply border-edge-lit;
+  }
+  select.input {
+    @apply cursor-pointer appearance-none bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' stroke='%235A6675' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right 0.9rem center;
+  }
+  textarea.input {
+    @apply resize-y leading-relaxed;
+  }
+
+  .label {
+    @apply mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-fg-dim;
+  }
+
+  .field-error {
+    @apply flex items-start gap-2 rounded-lg border border-alert/35 bg-alert/[0.07] px-3 py-2.5 text-sm text-alert;
+  }
+
+  /* ================================================================ */
+  /* Status                                                            */
+  /* ================================================================ */
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1
+           font-mono text-[10px] font-semibold uppercase tracking-[0.14em];
+  }
+  .pill-signal  { @apply border-signal/30 bg-signal/10 text-signal; }
+  .pill-alert   { @apply border-alert/30  bg-alert/10  text-alert; }
+  .pill-warn    { @apply border-warn/30   bg-warn/10   text-warn; }
+  .pill-flux    { @apply border-flux/30   bg-flux/10   text-flux; }
+  .pill-muted   { @apply border-edge-lit  bg-white/[0.03] text-fg-faint; }
+
+  .dot {
+    @apply inline-block h-1.5 w-1.5 shrink-0 rounded-full;
+  }
+  .dot-signal { @apply bg-signal; box-shadow: 0 0 8px rgba(70, 229, 196, 0.9); }
+  .dot-alert  { @apply bg-alert;  box-shadow: 0 0 8px rgba(255, 107, 91, 0.9); }
+  .dot-warn   { @apply bg-warn;   box-shadow: 0 0 8px rgba(255, 179, 71, 0.9); }
+  .dot-flux   { @apply bg-flux;   box-shadow: 0 0 8px rgba(139, 124, 246, 0.9); }
+  .dot-muted  { @apply bg-fg-faint; }
+
+  /* ================================================================ */
+  /* Status board — the signature element                              */
+  /* ================================================================ */
+
   .board-row {
-    @apply flex items-center justify-between border-b border-ink-line py-2.5 font-mono text-sm;
+    @apply relative grid grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-3
+           transition-colors duration-200;
   }
-  .status-dot {
-    @apply inline-block h-2 w-2 rounded-full;
+  .board-row + .board-row {
+    @apply border-t border-edge/70;
   }
-  .status-dot.operational {
-    @apply bg-moss;
-    box-shadow: 0 0 0 3px rgba(92, 154, 107, 0.15);
+  .board-row:hover {
+    @apply bg-white/[0.028];
   }
-  .status-dot.down {
-    @apply bg-rust;
-    box-shadow: 0 0 0 3px rgba(210, 83, 30, 0.18);
+  /* Signal-coloured marker slides in from the left edge on hover. */
+  .board-row::before {
+    content: "";
+    @apply absolute inset-y-0 left-0 w-0.5 origin-top scale-y-0 bg-signal transition-transform duration-300;
   }
-  .status-dot.retired {
-    @apply bg-paper-faint;
+  .board-row:hover::before {
+    @apply scale-y-100;
+  }
+  .board-row[data-state="down"]::before {
+    @apply bg-alert;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .status-dot.down {
-      animation: pulse-rust 2s ease-in-out infinite;
-    }
+  /* ================================================================ */
+  /* Ticket stub — work order cards                                    */
+  /* ================================================================ */
+
+  .ticket {
+    @apply panel overflow-hidden p-5 transition-all duration-300;
   }
-  @keyframes pulse-rust {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
+  .ticket:hover {
+    @apply border-edge-lit shadow-lift;
   }
+  /* Perforated tear line, like a torn maintenance tag. */
+  .ticket-perf {
+    @apply my-4 block h-px w-full;
+    background-image: radial-gradient(circle, #2c3542 1px, transparent 1.2px);
+    background-size: 7px 1px;
+    background-repeat: repeat-x;
+  }
+  /* Colour-coded spine down the left edge, keyed to priority. */
+  .ticket-spine {
+    @apply absolute inset-y-0 left-0 w-[3px];
+  }
+
+  /* ================================================================ */
+  /* Loading                                                           */
+  /* ================================================================ */
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-white/[0.04];
+  }
+  .skeleton::after {
+    content: "";
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+}
+
+/* ================================================================== */
+/* Motion utilities                                                    */
+/* ================================================================== */
+
+@layer utilities {
+  /* Staggered entrance: set --d on each child for a cascade. */
+  .reveal {
+    animation: fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .reveal-scale {
+    animation: scale-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .reveal-left {
+    animation: slide-left 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .ring-pulse-alert {
+    --ring-color: rgba(255, 107, 91, 0.55);
+    animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  .ring-pulse-signal {
+    --ring-color: rgba(70, 229, 196, 0.45);
+    animation: pulse-ring 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(120deg, #e6ebf2 0%, #46e5c4 46%, #8b7cf6 100%);
+  }
+
+  /* Nudges a child arrow/glyph on parent hover. */
+  .group:hover .nudge-x {
+    transform: translateX(3px);
+  }
+  .nudge-x {
+    @apply transition-transform duration-200;
+  }
+}
+
+/* ================================================================== */
+/* Reduced motion                                                      */
+/*                                                                     */
+/* Everything above is decorative. Collapse it to a single instant     */
+/* state rather than leaving half-animated elements stranded.          */
+/* ================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .panel-interactive:hover {
+    transform: none;
+  }
+}
+
+@keyframes toast-countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
 }

@@ -14,28 +14,68 @@ Built with Next.js 14 (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL
 - **Asset registry**: Category, location, serial number, service dates, and live status
   (operational / down / retired).
 - **Work orders**: Preventive or corrective tickets with priority, assignment, and cost.
-  Opening a corrective ticket automatically marks the asset **down**; completing it marks the
-  asset **operational** again and logs the service date — the asset's status is always derived
-  from its real work order history, not hand-maintained.
-- **Parts inventory**: Stock on hand, reorder levels, and a usage/restock log per part.
-- **CSV reports**: Export the asset register, work order history, and parts inventory.
+  Opening a corrective ticket marks the asset **down**. Status is then *derived* from the full
+  ticket history rather than toggled: an asset stays down while any corrective ticket is still
+  open, returns to operational when the last one closes (stamping the service date), and a
+  retired asset is never silently revived. Deleting the ticket that was holding an asset down
+  releases it too.
+- **Parts inventory**: Stock on hand, reorder levels, and a usage/restock log per part, with
+  the movement history readable inline. Stock can never be driven negative — the guard is
+  enforced in the update's `WHERE` clause, so two technicians logging usage at the same moment
+  cannot race past it.
+- **CSV reports**: Export the asset register, work order history, and parts inventory. Output
+  is UTF-8 with a BOM so Excel reads accents correctly, and user-controlled cells beginning
+  `=`, `+`, `-` or `@` are prefixed so spreadsheets never evaluate them as formulas.
 
 ## Design
 
-The visual identity is deliberately different from a typical SaaS dashboard: a dark graphite
-background, an amber/rust accent pair (evoking hazard tape and equipment tags), a condensed
-display face (Barlow Condensed) for headings, and a monospace face (JetBrains Mono) for asset
-IDs, work order numbers, and timestamps — read like a maintenance shop's paperwork, not a
-generic web app. Two signature elements carry this through:
+The visual identity is a dark "control room": a near-black cool base, layered translucent
+panels rather than outlined boxes, and a single high-voltage signal colour that carries
+everything healthy or interactive. Space Grotesk sets headings, JetBrains Mono carries every
+figure, asset ID and timestamp, and Inter handles prose.
 
-- **The status board** (landing page hero and dashboard overview) — an airport-departures-board
-  treatment for live asset status, with a subtle pulse on "down" assets (respecting
-  `prefers-reduced-motion`).
-- **The ticket stub** — work order cards on the asset detail page use a perforated top border
-  and a monospace ticket number (`WO-4F3A9C`), like a torn maintenance tag.
+The palette is semantic rather than decorative — each colour means exactly one thing:
 
-Colors and type live in `tailwind.config.ts` and `app/globals.css` if you want to adjust the
-palette for a different client.
+| Token    | Colour    | Meaning                                          |
+| -------- | --------- | ------------------------------------------------ |
+| `signal` | `#46E5C4` | Healthy, operational, primary action             |
+| `flux`   | `#8B7CF6` | Preventive / scheduled work, secondary accent    |
+| `warn`   | `#FFB347` | Open tickets, stock at reorder level             |
+| `alert`  | `#FF6B5B` | Assets down, critical priority, destructive acts |
+
+Surfaces layer as `deck` (page) → `panel` → `raised` → `overlay`, over a fixed backdrop of two
+faint aurora pools and a hairline engineering grid.
+
+Three signature elements carry the identity:
+
+- **The status board** (landing hero and dashboard overview) — an airport-departures treatment
+  for live asset status, with a pulsing ring on anything down and a marker that slides in from
+  the left edge on hover. The landing-page board is genuinely live: rows flip state on a timer,
+  biased towards recovery so it reads as a working plant.
+- **The ticket stub** — work order cards use a perforated tear line and a colour-coded spine
+  keyed to priority, like a torn maintenance tag.
+- **The instrument cluster** — a fleet-readiness gauge whose arc draws itself in, count-up stat
+  figures, and a six-month work order trend whose bars grow from the baseline in sequence.
+
+### Motion
+
+All motion is hand-rolled CSS and small React hooks — no animation dependency. Entrances
+cascade via a `.reveal` utility driven by a `--d` delay custom property, so staggering a list is
+one inline style per item. Everything collapses to a single instant state under
+`prefers-reduced-motion: reduce`.
+
+Two rules keep the motion honest rather than decorative:
+
+- Animated figures are gated on an IntersectionObserver **with a timeout fallback**. An observer
+  never reports an intersection while the document is hidden, so without the fallback a
+  dashboard opened in a background tab would show `0` for every number until the user scrolled.
+- Count-ups snap to their value when `document.hidden` is true, because `requestAnimationFrame`
+  is paused in a hidden document and the count would otherwise freeze at zero. A correct figure
+  with no animation beats an animated wrong one.
+
+Colours and type live in `tailwind.config.ts`; component classes and the motion utilities live
+in `app/globals.css`.
+
 
 ## Local setup
 
@@ -107,9 +147,9 @@ palette for a different client.
 
 ## Customizing for a client / resale
 
-- **Branding**: colors in `tailwind.config.ts` (`ink`, `paper`, `amber`, `rust`, `moss`), fonts
-  in `app/layout.tsx` (swap the Google Fonts imports), logo/name in `components/Sidebar.tsx` and
-  `app/page.tsx`.
+- **Branding**: colours in `tailwind.config.ts` (`deck`, `panel`, `fg`, `signal`, `flux`,
+  `warn`, `alert`), fonts in `app/layout.tsx` (swap the Google Fonts imports), and the mark
+  itself in `components/Logo.tsx`.
 - **Terminology**: "work order" and "asset" generalize well beyond food/industrial equipment —
   this same model fits vehicle fleets, HVAC service companies, or facilities management with
   no schema changes.
@@ -130,8 +170,13 @@ app/
   dashboard/          Protected pages (overview, assets, work orders, parts, reports)
   login/, register/   Public auth pages
   page.tsx            Public marketing/landing page (status board hero)
-components/           Sidebar, session provider
-lib/                   Prisma client, NextAuth config, shared helpers (incl. ticket numbering)
+components/           Shell (sidebar, top bar, auth shell, logo) and `ui/` primitives
+                     (modal, toast, confirm dialog, status tags, motion, feedback states)
+lib/
+  prisma.ts          Prisma client singleton
+  auth.ts            NextAuth config
+  domain.ts          Enums, zod schemas, ranking and the asset-status derivation
+  utils.ts           Formatting, CSV, and safe JSON fetch helpers
 prisma/schema.prisma   Data model
 middleware.ts          Protects /dashboard/* routes
 ```

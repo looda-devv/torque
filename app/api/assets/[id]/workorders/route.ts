@@ -3,13 +3,14 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { firstIssue, optionalText, woPrioritySchema, woTypeSchema } from "@/lib/domain";
 
 const schema = z.object({
-  title: z.string().min(1).max(150),
-  description: z.string().max(1000).optional().nullable(),
-  type: z.enum(["preventive", "corrective"]),
-  priority: z.enum(["low", "medium", "high", "critical"]),
-  assignedTo: z.string().max(100).optional().nullable(),
+  title: z.string().trim().min(1).max(150),
+  description: optionalText(1000),
+  type: woTypeSchema,
+  priority: woPrioritySchema,
+  assignedTo: optionalText(100),
 });
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
@@ -20,26 +21,31 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!asset || asset.orgId !== session.user.orgId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  if (asset.status === "retired") {
+    return NextResponse.json(
+      { error: "This asset is retired. Reinstate it before opening work orders." },
+      { status: 409 }
+    );
+  }
 
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
   }
   const { title, description, type, priority, assignedTo } = parsed.data;
 
   const [workOrder] = await prisma.$transaction([
     prisma.workOrder.create({
-      data: {
-        assetId: params.id,
-        title,
-        description: description || null,
-        type,
-        priority,
-        assignedTo: assignedTo || null,
-      },
+      data: { assetId: params.id, title, description, type, priority, assignedTo },
     }),
-    // Opening a corrective work order marks the asset down until it's completed
+    // Opening a corrective work order takes the asset down until it is closed.
     ...(type === "corrective"
       ? [prisma.asset.update({ where: { id: params.id }, data: { status: "down" } })]
       : []),
